@@ -1,0 +1,29 @@
+name: Daily RFP Scrape
+on:
+  schedule:
+    - cron: '0 0 * * *'  # Midnight UTC (8 AM PST)
+  workflow_dispatch:  # Manual trigger
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v2
+      with:
+        repository: saconsultservices/risk-opportunities-api  # Your API repo
+    - name: Set up Python
+      uses: actions/setup-python@v2
+      with:
+        python-version: 3.12
+    - name: Install dependencies
+      run: |
+        pip install scrapy
+    - name: Run scraper
+      run: python risk_scraper/spiders/rfp_spider.py
+    - name: Commit CSV
+      run: |
+        git config --local user.email "action@github.com"
+        git config --local user.name "GitHub Action"
+        git add opportunities.csv
+        git diff --staged --quiet || git commit -m "Update RFPs $(date)"
+        git push
